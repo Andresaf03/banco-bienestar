@@ -69,6 +69,12 @@ export function urlDatos(nombre: string): string {
   return `${BASE}${nombre}`;
 }
 
+/** Claves de estado en orden INEGI ("01"–"32"). `Object.keys` pondría "10"–"32" antes de "01"–"09":
+ * JavaScript ordena primero las claves que parecen enteros. */
+export function clavesEstados(estados: Record<string, string>): string[] {
+  return Object.keys(estados).sort();
+}
+
 export type Estado<T> = { estado: "cargando" } | { estado: "listo"; datos: T } | { estado: "error"; mensaje: string };
 
 export function useDatos(): Estado<Datos> {

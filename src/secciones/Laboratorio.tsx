@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Segmentado, Selector } from "../componentes/Controles";
 import { Grafica } from "../componentes/Grafica";
 import { construirMuestra, estimarCS, FILTRO_COMPLETO, type FiltroMuestra, type GrupoControl } from "../lib/cs";
+import { clavesEstados } from "../lib/datos";
 import { pNormal } from "../lib/estadistica";
 import { num, p, pct, trimestre } from "../lib/formato";
 import { evento } from "../lib/graficas";
@@ -33,7 +34,7 @@ export function Laboratorio({ datos }: { datos: Datos }) {
   const [desierto, setDesierto] = useState<FiltroMuestra["desierto"]>("todos");
   const [marginacion, setMarginacion] = useState<Set<string>>(new Set(MARGINACION));
   const [poblacion, setPoblacion] = useState("todos");
-  const claves = Object.keys(estados);
+  const claves = clavesEstados(estados);
   const [elegidos, setElegidos] = useState<Set<string>>(new Set(claves));
 
   const filtro: FiltroMuestra = useMemo(

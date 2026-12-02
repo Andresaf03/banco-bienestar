@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Deslizador, Segmentado, Selector } from "../componentes/Controles";
+import { clavesEstados } from "../lib/datos";
 import { num } from "../lib/formato";
 import type { Datos } from "../lib/tipos";
 
@@ -80,9 +81,9 @@ export function Escenario({ datos }: { datos: Datos }) {
         />
         <Selector etiqueta="Estado" valor={estado} onCambio={setEstado}>
           <option value="todos">Todo el país</option>
-          {Object.entries(estados).map(([c, n]) => (
+          {clavesEstados(estados).map((c) => (
             <option key={c} value={c}>
-              {n}
+              {estados[c]}
             </option>
           ))}
         </Selector>
