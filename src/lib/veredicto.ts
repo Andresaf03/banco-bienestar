@@ -28,13 +28,16 @@ export function frase(e: Estimacion, umbral: number, mayuscula = true): string {
 }
 
 function fraseBase(e: Estimacion, umbral: number): string {
-  const ic = intervalo(e.lo, e.hi);
+  const base = `Efecto de ${pct(e.pct)} con intervalo al 90% de ${intervalo(e.lo, e.hi)}`;
   switch (leer(e, umbral)) {
     case "nulo informativo":
-      return `Efecto de ${pct(e.pct)} con intervalo al 90% de ${ic}: cabe dentro de ±${umbral}%, así que se descartan efectos de ±${umbral}% o más.`;
+      return `${base}. Como cabe dentro de ±${umbral}%, se descartan efectos de ${umbral}% o más en cualquier dirección.`;
     case "efecto":
-      return `Efecto de ${pct(e.pct)} con intervalo al 90% de ${ic}: distinto de cero.`;
+      return `${base}, distinto de cero.`;
     default:
-      return `Efecto de ${pct(e.pct)} con intervalo al 90% de ${ic}: no cabe dentro de ±${umbral}% ni es distinto de cero; los datos no alcanzan para decidir.`;
+      // Sin umbral (primera etapa) solo cabe decir que no es distinto de cero.
+      return umbral > 0
+        ? `${base}. No es distinto de cero, pero tampoco cabe dentro de ±${umbral}%: con estos datos no se puede decidir.`
+        : `${base}, que no es distinto de cero.`;
   }
 }

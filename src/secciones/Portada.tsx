@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Topology } from "topojson-specification";
 import { Segmentado } from "../componentes/Controles";
 import { Ficha } from "../componentes/Ficha";
+import { Hallazgo, Hallazgos } from "../componentes/Hallazgo";
 import { Mapa } from "../componentes/Mapa";
-import { urlDatos } from "../lib/datos";
-import { intervalo, num, pct, trimestre } from "../lib/formato";
+import { cotaCalendarioEacp, urlDatos } from "../lib/datos";
+import { num, pct, trimestre } from "../lib/formato";
 import { CATEGORIAS, CLASES_PRIVADAS, geometria, type ModoMapa, SIN_SUCURSAL } from "../lib/mapa";
 import type { Datos } from "../lib/tipos";
 
@@ -129,6 +130,9 @@ export function Portada({ datos }: { datos: Datos }) {
   const acceso2019 = nacional65("2019T1");
   const acceso2024 = nacional65("2024T4");
   const tratadas = privadas.tratadas;
+  const icPrivadas = privadas.ic90.map((x) => (100 * x) / privadas.media);
+  const cotaEacp = cotaCalendarioEacp(datos.robustez);
+  const uso = datos.uso.estimaciones;
   const nuevos = municipios.filter((m) => !m.ya && m.G >= 2 && m.G <= 24).length;
 
   return (
@@ -136,8 +140,8 @@ export function Portada({ datos }: { datos: Datos }) {
       <h1 id="titulo">¿La primera sucursal del Banco del Bienestar atrajo a la banca privada o la desplazó?</h1>
       <p className="prosa" style={{ marginTop: "1rem", color: "var(--gris)" }}>
         Entre 2019 y 2024 el banco pasó de {num(r.sucursales_2019)} a {num(r.sucursales_2024)}{" "}
-        sucursales y llegó por primera vez a {num(nuevos)} municipios. El mapa muestra el orden en
-        que llegó a cada uno.
+        sucursales y llegó por primera vez a {num(nuevos)} municipios. El mapa muestra cuándo llegó a
+        cada uno.
       </p>
 
       <div className="explorar portada__mapa" id="mapa">
@@ -239,49 +243,68 @@ export function Portada({ datos }: { datos: Datos }) {
         <Ficha datos={datos} idx={seleccionado} />
       </div>
 
-      <div id="respuesta">
-      <h2 className="subtitulo" style={{ marginTop: "4rem" }}>
-        La respuesta corta
-      </h2>
-      <ul className="respuesta">
-        <li>
-          El banco sí llegó y abrió cuentas: <strong>+{num(primera.att, 2)} sucursales</strong> por
-          cada 10 mil adultos y <strong>+{num(r.tarjetas_bb)} tarjetas</strong> de débito propias
-          donde abrió.
-          <span>Primera etapa en los {num(tratadas)} municipios tratados, sin tendencia previa.</span>
-        </li>
-        <li>
-          La banca privada no se movió: <strong>{pct(privadas.pct)}</strong> en sucursales de bancos,
-          cooperativas y financieras populares, con un intervalo de{" "}
-          {intervalo((100 * privadas.ic90[0]) / privadas.media, (100 * privadas.ic90[1]) / privadas.media)}.
-          <span>
-            Se descartan efectos mayores a ±5%: ni atracción ni desplazamiento.
-          </span>
-        </li>
-        {acceso2024 && acceso2019 && (
-          <li>
-            Acercó el cobro de los programas: los adultos mayores quedaron a{" "}
-            <strong>{num(acceso2024.km, 1)} km</strong> de una sucursal del banco, contra{" "}
-            {num(acceso2019.km, 1)} km en 2019.
-            <span>Si llegaron más programas no se puede saber con datos públicos. Detalle en Uso.</span>
-          </li>
-        )}
-        <li>
-          Pero las cuentas no traen crédito: por cada 100 cuentas nuevas, menos de un crédito, y sus
-          tarjetas se usan unas {num(r.transacciones_por_tarjeta, 1)} veces por trimestre en cajeros que
-          solo sirven para retirar.
-          <span>El banco funciona como pagador de programas, no como banco. Detalle en Uso.</span>
-        </li>
-      </ul>
-      <div className="recomendacion">
-        <h3>Para decidir</h3>
-        <p>
-          Si la meta es pagar programas y abrir cuentas, el banco cumple. Si la meta es inclusión
-          financiera (crédito, ahorro, pagos) o atraer a la banca privada a los municipios sin bancos,
-          abrir sucursales no basta: el banco tendría que prestar y procesar pagos, o hace falta otra
-          política para atraer oferta.
-        </p>
-      </div>
+      <div id="respuesta" className="respuesta">
+        <h2>La respuesta corta</h2>
+        <Hallazgos columnas={2}>
+          <Hallazgo
+            titulo="El banco llegó"
+            cifra={`+${num(primera.att, 2)}`}
+            unidad="sucursales por cada 10 mil adultos"
+            nota={`Primera etapa en los ${num(tratadas)} municipios tratados. Antes de abrir no había tendencia.`}
+          >
+            Y con ellas, +{num(r.tarjetas_bb)} tarjetas de débito propias por cada 10 mil adultos.
+          </Hallazgo>
+          <Hallazgo
+            titulo="La banca privada no se movió"
+            cifra={pct(privadas.pct)}
+            unidad="en sucursales de bancos, cooperativas y financieras populares"
+            nota={
+              cotaEacp !== null &&
+              `Una salvedad: en cooperativas y financieras populares, comparando solo por fecha de apertura, no se descarta un desplazamiento de hasta ${num(cotaEacp, 0)}%.`
+            }
+          >
+            El intervalo va de {pct(icPrivadas[0])} a {pct(icPrivadas[1])}, así que se descarta que el
+            banco haya atraído o desplazado más de {num(r.sesoi)}%.
+          </Hallazgo>
+          {acceso2024 && acceso2019 && (
+            <Hallazgo
+              titulo="El cobro quedó más cerca"
+              cifra={`${num(acceso2024.km, 1)} km`}
+              unidad="de los adultos mayores a una sucursal del banco, en promedio"
+              nota={
+                <>
+                  Si con eso llegaron más programas, los datos públicos no lo dicen. Detalle en{" "}
+                  <a href="#uso">Uso</a>.
+                </>
+              }
+            >
+              En 2019 eran {num(acceso2019.km, 1)} km. A 10 km o menos vive ya el{" "}
+              {num(acceso2024.pct10, 0)}%, contra el {num(acceso2019.pct10, 0)}% de entonces.
+            </Hallazgo>
+          )}
+          <Hallazgo
+            titulo="Las cuentas casi no traen crédito"
+            cifra={num((100 * uso.cred_total_bd_pc.att) / uso.capt_total_bd_pc.att, 1)}
+            unidad="créditos por cada 100 cuentas nuevas"
+            nota={
+              <>
+                El banco funciona como ventanilla de pago de los programas. Detalle en <a href="#uso">Uso</a>.
+              </>
+            }
+          >
+            Sus tarjetas se usan unas {num(r.transacciones_por_tarjeta, 1)} veces por trimestre, en
+            cajeros que solo sirven para retirar.
+          </Hallazgo>
+        </Hallazgos>
+        <div className="recomendacion recomendacion--ancha">
+          <h3>Para decidir</h3>
+          <p>
+            Para pagar programas y abrir cuentas, el banco cumple. Para que haya crédito, ahorro y pagos
+            con tarjeta, o para que la banca privada llegue a los municipios sin bancos, abrir sucursales
+            no alcanzó: el banco tendría que prestar y aceptar pagos, o haría falta otra política que
+            atraiga a los bancos.
+          </p>
+        </div>
       </div>
     </section>
   );

@@ -667,6 +667,9 @@ def resumen(muni: list[dict], panel: pd.DataFrame) -> dict:
     # después de abrir (descriptivo de la fase 4).
     tx = _leer("fase4_desc_transacciones_por_tarjeta")
     tx = tx[tx["e"].between(1, 11)]["transacciones_por_tarjeta"].median()
+    # Deriva de comparar contra los nunca tratados: centro del efecto con fechas barajadas solo entre
+    # las tratadas (efecto inyectado, exploratorio; `analisis/15_poder_inyectado.R`).
+    deriva = _leer("poder_inyectado_diagnostico").set_index("diseno")
     return {
         "sucursales_2019": int(totales.loc["2019Q1"]),
         "sucursales_2024": int(totales.loc["2024Q4"]),
@@ -675,6 +678,7 @@ def resumen(muni: list[dict], panel: pd.DataFrame) -> dict:
         "tarjetas_bb": _limpio(tarjetas["valor"], 1),
         "tarjetas_bb_ee": _limpio(tarjetas["ee"], 1),
         "transacciones_por_tarjeta": _limpio(tx, 2),
+        "deriva_nunca": _limpio(deriva.loc["barajadas_entre_tratadas", "centro_pct"], 2),
         "sesoi": float(parametros()["estimacion"]["sesoi_pct"]),
         "min_cohorte": int(parametros()["estimacion"]["min_cohorte"]),
     }

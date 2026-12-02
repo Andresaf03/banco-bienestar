@@ -133,6 +133,8 @@ export interface Resumen {
   tarjetas_bb_ee: number;
   /** transacciones por tarjeta y trimestre en los cajeros del banco (mediana, e = 1…11) */
   transacciones_por_tarjeta: number;
+  /** centro del efecto, en % de la media previa, con fechas barajadas solo entre las tratadas */
+  deriva_nunca: number;
   sesoi: number;
   min_cohorte: number;
 }

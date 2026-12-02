@@ -1,4 +1,4 @@
-import { urlDatos } from "../lib/datos";
+import { cotaCalendarioEacp, urlDatos } from "../lib/datos";
 import { intervalo, num, p, pct } from "../lib/formato";
 import type { Datos } from "../lib/tipos";
 import { Covariables } from "./Covariables";
@@ -112,6 +112,7 @@ export function Metodo({ datos }: { datos: Datos }) {
   const anticipacion = decisiones.privado.find((d) => d.v.startsWith("Anticipación"));
   const sinVecino = controles.find((c) => c.r === "privado" && c.v.startsWith("H1e"));
   const etwfe = estimadores.find((e) => e.r === "privado" && e.est === "TWFE extendido (Wooldridge)");
+  const cotaEacp = cotaCalendarioEacp(datos.robustez);
   const honest = privado.honest?.find((h) => h.m === 0.25);
   const cotaHonest = honest
     ? (100 * Math.max(Math.abs(honest.lo), Math.abs(honest.hi))) / privado.cabecera.media
@@ -125,10 +126,10 @@ export function Metodo({ datos }: { datos: Datos }) {
           Un panel de {num(datos.resumen.municipios)} municipios por trimestre, 2019T1–2024T4, con
           límites constantes. El tratamiento es el primer trimestre con una sucursal del banco en
           operación. Como el banco abrió en momentos distintos, se usa el estimador de Callaway y
-          Sant'Anna (2021): compara cada cohorte solo con municipios que todavía no abren y evita el
-          sesgo de la regresión clásica con efectos fijos cuando los efectos varían entre cohortes.
-          El análisis principal quedó preregistrado antes de estimar; el uso de las cuentas es
-          exploratorio, y el acceso al cobro de los programas, descriptivo.
+          Sant'Anna (2021), que compara cada cohorte solo con municipios que todavía no abren. Así se
+          evita el sesgo de la regresión clásica con efectos fijos cuando los efectos varían entre
+          cohortes. El análisis principal se preregistró antes de estimar. El uso de las cuentas es
+          exploratorio y el acceso al cobro de los programas es descriptivo.
         </p>
       </header>
 
@@ -148,9 +149,9 @@ export function Metodo({ datos }: { datos: Datos }) {
             <tr>
               <td>Tendencias paralelas</td>
               <td>
-                Antes de abrir, tratados y controles se mueven igual: pre-prueba p = {p(privado.cabecera.wald_p)} en
-                sucursales privadas y {p(bm.cabecera.wald_p)} en banca múltiple, al límite. Placebo de
-                fecha: {pct(placebo.pct)}.
+                Antes de abrir, tratados y controles se mueven igual (pre-prueba p ={" "}
+                {p(privado.cabecera.wald_p)} en sucursales privadas; en banca múltiple, {p(bm.cabecera.wald_p)},
+                al límite). El placebo de fecha da {pct(placebo.pct)}.
                 {cotaHonest !== null &&
                   ` Si la tendencia fallara hasta un cuarto de la mayor desviación previa, el intervalo seguiría dentro de ±${num(cotaHonest, 1)}%.`}
               </td>
@@ -212,22 +213,24 @@ export function Metodo({ datos }: { datos: Datos }) {
             </li>
             <li>La ubicación no fue al azar: el resultado descansa en las tendencias paralelas.</li>
             <li>
-              Una especificación, el TWFE extendido con covariables, da{" "}
-              {etwfe ? pct(etwfe.pct) : "un efecto positivo"}, pero se apoya en comparar contra los
-              municipios que nunca abren, y esa comparación da +1.9% aun con fechas al azar. Lo que se
-              sostiene es ±5% en las dos direcciones. En las cooperativas y financieras populares
-              (EACP), comparando solo por calendario, no se descarta un desplazamiento de hasta 7%.
+              El TWFE extendido con covariables da {etwfe ? pct(etwfe.pct) : "un efecto positivo"}.
+              Esa especificación se apoya en comparar contra los municipios que nunca abren, y esa
+              comparación da {pct(datos.resumen.deriva_nunca)} incluso con fechas al azar. Lo que se
+              sostiene es ±{num(datos.resumen.sesoi)}% hacia cualquier lado
+              {cotaEacp !== null &&
+                `, con una salvedad: en cooperativas y financieras populares (EACP), comparando solo por fecha de apertura, no se descarta un desplazamiento de hasta ${num(cotaEacp, 0)}%`}
+              .
             </li>
             <li>Las aperturas van de 2022 a 2024: hay entre uno y tres años de seguimiento.</li>
           </ul>
           <h3 style={{ margin: "1.6rem 0 0.8rem" }}>Siguiente paso</h3>
           <p className="prosa">
-            Con datos públicos ya se midió el crédito y las cuentas que trae el banco (sección Uso). Lo
-            que falta no es público y se puede pedir por transparencia: el padrón de beneficiarios
-            agregado por municipio y bimestre (¿llegaron más programas?), las fechas de obra de cada
-            sucursal (¿es la sucursal o su construcción?) y las cuentas activas, saldos y crédito por
-            sucursal. Además, repetir el análisis con los trimestres de 2026, cuando las aperturas de
-            2024 tengan más años de seguimiento.
+            Con datos públicos ya se midieron las cuentas y el crédito que trae el banco (sección Uso).
+            Lo demás hay que pedirlo por transparencia: el padrón de beneficiarios agregado por
+            municipio y bimestre (¿llegaron más programas?), las fechas de obra de cada sucursal
+            (¿pesa la sucursal o su construcción?) y las cuentas activas, saldos y crédito por sucursal.
+            También vale la pena repetir el análisis con los trimestres de 2026, cuando las aperturas de
+            2024 lleven más tiempo abiertas.
           </p>
         </div>
       </div>

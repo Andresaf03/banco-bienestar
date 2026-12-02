@@ -16,7 +16,9 @@
   --sans: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
 
   --texto: 40rem;
-  --ancho: 68rem;
+  /* Fluido: 68rem en una laptop y crece en pantallas grandes, para no dejar media pantalla vacía.
+     El texto corrido sigue limitado por --texto. */
+  --ancho: clamp(68rem, 76vw, 82rem);
   --margen: clamp(1.25rem, 4vw, 3rem);
 }
 
@@ -216,35 +218,110 @@ code {
 }
 
 .respuesta {
-  margin-top: 2.5rem;
+  margin-top: 4.5rem;
+}
+
+/* --- Hallazgos: título, cifra grande, una frase y la nota al pie ------------------------------ */
+
+.hallazgos {
   display: grid;
-  gap: 1.1rem;
-  max-width: 44rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.4rem 3.5rem;
+  margin: 1.8rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.respuesta li {
+.hallazgos--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.2rem 2.5rem;
+}
+
+@media (max-width: 960px) {
+  .hallazgos--3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .hallazgos {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* La raya azul corta encima de cada hallazgo es la misma del título de las láminas del deck. */
+.hallazgo {
+  position: relative;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--linea);
+}
+
+.hallazgo::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 2.5rem;
+  height: 3px;
+  background: var(--azul);
+}
+
+.hallazgo__titulo {
+  margin: 0;
   font-family: var(--serif);
-  font-size: clamp(1.15rem, 2vw, 1.35rem);
-  line-height: 1.45;
-}
-
-.respuesta strong {
   font-weight: 600;
+  font-size: 1.2rem;
+  line-height: 1.25;
 }
 
-.respuesta span {
-  display: block;
-  font-family: var(--sans);
+.hallazgo__cifra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.7rem;
+  margin: 0.7rem 0 0.6rem;
+}
+
+.hallazgo__cifra b {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(2.4rem, 4.2vw, 3.1rem);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.hallazgo__cifra span {
+  flex: 1 1 11rem;
   font-size: 1rem;
+  line-height: 1.3;
   color: var(--gris);
-  margin-top: 0.2rem;
+}
+
+/* En tres columnas no cabe la unidad al lado de la cifra: va siempre debajo, para que las tres
+   tarjetas se lean igual. */
+.hallazgos--3 .hallazgo__cifra {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.hallazgos--3 .hallazgo__cifra span {
+  flex: none;
+}
+
+.hallazgo__texto {
+  font-size: 1.06rem;
+  line-height: 1.5;
+}
+
+.hallazgo__nota {
+  font-size: 0.92rem;
+  color: var(--gris);
+  margin-top: 0.55rem;
 }
 
 .recomendacion {
-  margin-top: 2.5rem;
-  max-width: 44rem;
   padding: 1.1rem 1.3rem;
   background: var(--tenue);
   border-radius: 6px;
@@ -252,6 +329,22 @@ code {
 
 .recomendacion h3 {
   margin-bottom: 0.35rem;
+}
+
+/* En la respuesta corta, el recuadro ocupa todo el ancho con el título al lado del texto. */
+.recomendacion--ancha {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 46rem);
+  gap: 0.4rem 2rem;
+  align-items: baseline;
+  margin-top: 3rem;
+  padding: 1.4rem 1.6rem;
+}
+
+@media (max-width: 760px) {
+  .recomendacion--ancha {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* --- Controles ------------------------------------------------------------------------------- */

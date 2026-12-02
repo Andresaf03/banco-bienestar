@@ -63,9 +63,9 @@ export function Escenario({ datos }: { datos: Datos }) {
       <header>
         <h2 id="titulo-escenario">Escenario: si el banco siguiera abriendo</h2>
         <p>
-          Elige dónde abriría y la app aplica los efectos estimados a los adultos de esos municipios.
-          Es un ejercicio, no un pronóstico: supone que ahí el efecto sería como en los municipios que
-          ya abrieron, y los que faltan son más chicos, más rurales y casi sin banca.
+          Elige dónde abriría y la app multiplica los efectos estimados por los adultos de esos
+          municipios. La cuenta supone que ahí el efecto sería igual que en los que ya abrieron, aunque
+          los que faltan son más chicos, más rurales y casi no tienen banca. Tómalo como un ejercicio.
         </p>
       </header>
 
@@ -103,8 +103,8 @@ export function Escenario({ datos }: { datos: Datos }) {
       ) : (
         <>
           <p className="veredicto">
-            {num(elegidos.length)} municipios con {num(adultos)} adultos; hoy tienen {num(privadasHoy, 0)}{" "}
-            sucursales privadas y {num(sinPrivadas)} de ellos ninguna.
+            {num(elegidos.length)} municipios con {num(adultos)} adultos. Hoy suman{" "}
+            {num(privadasHoy, 0)} sucursales privadas, y {num(sinPrivadas)} no tienen ninguna.
           </p>
           <div className="tabla">
             <table>
@@ -136,9 +136,8 @@ export function Escenario({ datos }: { datos: Datos }) {
             </table>
           </div>
           <p className="nota" style={{ marginTop: "1rem" }}>
-            Las sucursales privadas no se moverían de forma apreciable: el intervalo incluye el cero y
-            cabe en unas cuantas sucursales. Lo que sí llegaría son cuentas y tarjetas, con muy poco
-            crédito.
+            Las sucursales privadas apenas cambiarían: el intervalo incluye el cero y equivale a unas
+            cuantas sucursales. Lo que sí llegaría son cuentas y tarjetas, con muy poco crédito.
           </p>
         </>
       )}

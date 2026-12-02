@@ -134,20 +134,21 @@ export function Covariables({ datos }: { datos: Datos }) {
       </div>
       <p className="nota" style={{ marginTop: "0.5rem" }}>
         Media (desviación estándar) de la muestra de la estimación. Los que abren son más grandes y ya
-        tenían más banca: por eso se ajusta.
+        tenían más banca, y por eso se ajusta.
         {yaTratados !== undefined && ` Fuera quedan los ${num(yaTratados)} municipios que ya tenían sucursal en 2019.`}
       </p>
 
       <div className="prosa" style={{ marginTop: "1.5rem" }}>
         <p>
-          <b>Tendencias previas.</b> Antes de abrir, la pre-prueba conjunta da p = {p(efecto("privado").wald_p)} en
+          Antes de abrir, la pre-prueba conjunta de tendencias da p = {p(efecto("privado").wald_p)} en
           sucursales privadas, {p(efecto("bm").wald_p)} en banca múltiple y {p(efecto("eacp").wald_p)} en EACP.
         </p>
         <p>
-          <b>Emparejamiento.</b> Comparar cada tratado con un municipio que nunca abrió, emparejado por
-          puntaje de propensión dentro de su región ({num(emparejados.tratadas)} contra{" "}
-          {num(emparejados.controles)}), da {pct(emparejados.pct)} {intervalo(emparejados.lo, emparejados.hi)}:
-          la misma conclusión con otra forma de construir el contrafactual.
+          Si cada tratado se compara con un municipio que nunca abrió, emparejado por puntaje de
+          propensión dentro de su región ({num(emparejados.tratadas)} contra{" "}
+          {num(emparejados.controles)}), el efecto es {pct(emparejados.pct)}{" "}
+          {intervalo(emparejados.lo, emparejados.hi)}. Otra forma de construir el contrafactual lleva a
+          la misma conclusión.
         </p>
       </div>
     </div>

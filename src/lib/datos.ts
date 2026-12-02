@@ -75,6 +75,16 @@ export function clavesEstados(estados: Record<string, string>): string[] {
   return Object.keys(estados).sort();
 }
 
+/** Variante de controles que compara solo por fecha de apertura, sin los que nunca abren. */
+export const SOLO_CALENDARIO = "H1c solo municipios que alguna vez abren";
+
+/** Mayor efecto (% de la media previa) que el IC al 90% no descarta en EACP comparando solo por
+ * calendario: la salvedad del nulo financiero. */
+export function cotaCalendarioEacp(robustez: Robustez): number | null {
+  const fila = robustez.controles.find((c) => c.r === "eacp" && c.v === SOLO_CALENDARIO);
+  return fila ? Math.max(Math.abs(fila.lo), Math.abs(fila.hi)) : null;
+}
+
 export type Estado<T> = { estado: "cargando" } | { estado: "listo"; datos: T } | { estado: "error"; mensaje: string };
 
 export function useDatos(): Estado<Datos> {

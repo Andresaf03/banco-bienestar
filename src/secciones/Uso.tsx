@@ -1,8 +1,9 @@
 import * as Plot from "@observablehq/plot";
 import { useCallback, useState } from "react";
 import { Segmentado } from "../componentes/Controles";
+import { Hallazgo, Hallazgos } from "../componentes/Hallazgo";
 import { AZUL, GRIS, Grafica, LINEA, TINTA } from "../componentes/Grafica";
-import { num, p } from "../lib/formato";
+import { num, p, pct } from "../lib/formato";
 import { evento } from "../lib/graficas";
 import type { Datos } from "../lib/tipos";
 
@@ -133,88 +134,127 @@ export function Uso({ datos }: { datos: Datos }) {
     [portafolio],
   );
 
+  const ma2019 = muyAlta("2019T1");
+  const ma2024 = muyAlta("2024T4");
+  const cajeros =
+    portafolio.cajeros_solo_retiros === portafolio.cajeros
+      ? `Sus ${num(portafolio.cajeros)} cajeros solo sirven para retirar`
+      : `De sus ${num(portafolio.cajeros)} cajeros, ${num(portafolio.cajeros_solo_retiros)} solo sirven para retirar`;
+  const sinPagos =
+    !portafolio.tiene_tarjeta_credito && !portafolio.tiene_tpv
+      ? ", y el banco no emite tarjetas de crédito ni tiene terminales para cobrar con tarjeta"
+      : "";
+
   return (
     <section className="seccion" id="uso" aria-labelledby="titulo-uso">
       <header>
         <h2 id="titulo-uso">¿Se usan las cuentas?</h2>
         <p>
-          Que el banco llegue no es lo mismo que el banco sirva. Las cuentas que abre se usan para
-          cobrar programas; casi no vienen con crédito ni con pagos.
+          Las cuentas que abre el banco sirven sobre todo para cobrar los programas. Casi ninguna trae
+          crédito y no se ven pagos con sus tarjetas.
         </p>
       </header>
 
       {acceso && antes && despues && (
-        <div className="rejilla" style={{ marginBottom: "2.5rem" }}>
-          <div>
-            <h3>Más cerca, no necesariamente más</h3>
-            <ul className="respuesta" style={{ marginTop: "0.6rem" }}>
-              <li>
-                Los adultos de 65 años o más quedaron, en promedio, a <strong>{num(despues.km, 1)} km</strong>{" "}
-                de una sucursal del banco, contra {num(antes.km, 1)} km en 2019; a 10 km o menos viven el{" "}
-                {num(despues.pct10, 0)}%, contra {num(antes.pct10, 0)}%
-                {muyAlta("2019T1") && muyAlta("2024T4")
-                  ? ` (en los municipios de marginación muy alta, de ${num(muyAlta("2019T1")!.pct10, 0)}% a ${num(muyAlta("2024T4")!.pct10, 0)}%)`
-                  : ""}
-                .
-                <span>Censo 2020 y fechas de apertura de la CNBV. Solo cuenta sucursales del banco.</span>
-              </li>
-              <li>
-                Entre quienes reciben apoyos, los que tienen cuenta para cobrarlos pasaron de{" "}
-                {num(acceso.enif["2021"].cuenta, 0)}% a <strong>{num(acceso.enif["2024"].cuenta, 0)}%</strong>, y donde hay
-                sucursal hay {num(acceso.cobro.tratado, 1)} retiros en cajeros del banco por beneficiario y
-                bimestre, contra {num(acceso.cobro.sin_sucursal, 2)} donde no la hay.
-                <span>ENIF 2021 y 2024; Portafolio de la CNBV y padrón de Bienestar, 2026.</span>
-              </li>
-              <li>
-                Si llegaron <strong>más</strong> programas no se puede saber: el padrón por municipio y
-                periodo solo se publica como listas de personas. En la foto de 2026, los municipios con
-                sucursal nueva tienen {num(acceso.foto.benef, 1)} beneficiarios más por cada 100
-                habitantes que los que no abrieron, pero sin un dato previo no se distingue de dónde decidió
-                abrir el banco.
-                <span>Descriptivo, condicional en covariables y estado.</span>
-              </li>
-            </ul>
-          </div>
-          <figure>
-            <h3>Adultos mayores cerca de una sucursal</h3>
-            <Grafica opciones={opcionesAcceso} descripcion="Adultos de 65 y más a 10 km o menos de una sucursal del banco" />
-            <figcaption>Descriptivo. En municipios con varias sucursales, abren en orden de población conforme sube el conteo de la CNBV.</figcaption>
-          </figure>
-        </div>
+        <>
+          <h3 className="subtitulo" style={{ marginTop: 0 }}>
+            El cobro quedó más cerca
+          </h3>
+          <Hallazgos columnas={3}>
+            <Hallazgo
+              nivel="h4"
+              titulo="Adultos mayores"
+              cifra={`${num(despues.km, 1)} km`}
+              unidad="a la sucursal del banco más cercana, en promedio"
+              nota="Censo 2020 y fechas de apertura de la CNBV. Solo cuenta sucursales del banco."
+            >
+              En 2019 eran {num(antes.km, 1)} km. A 10 km o menos vive el {num(despues.pct10, 0)}%, contra el{" "}
+              {num(antes.pct10, 0)}% de entonces
+              {ma2019 && ma2024
+                ? `; en los municipios de marginación muy alta, de ${num(ma2019.pct10, 0)}% a ${num(ma2024.pct10, 0)}%`
+                : ""}
+              .
+            </Hallazgo>
+            <Hallazgo
+              nivel="h4"
+              titulo="Cuenta para cobrar"
+              cifra={`${num(acceso.enif["2024"].cuenta, 0)}%`}
+              unidad="de quienes reciben apoyos tienen cuenta para cobrarlos"
+              nota="ENIF 2021 y 2024; Portafolio de la CNBV y padrón de Bienestar, 2026."
+            >
+              En 2021 era el {num(acceso.enif["2021"].cuenta, 0)}%. Donde hay sucursal se registran{" "}
+              {num(acceso.cobro.tratado, 1)} retiros en cajeros del banco por beneficiario y bimestre;
+              donde no la hay, {num(acceso.cobro.sin_sucursal, 2)}.
+            </Hallazgo>
+            <Hallazgo
+              nivel="h4"
+              titulo="¿Más programas?"
+              cifra="?"
+              unidad="no se puede medir con datos públicos"
+              nota="Descriptivo, condicional en covariables y estado."
+            >
+              El padrón por municipio y periodo solo se publica como listas de personas, así que no hay
+              un antes con qué comparar. En la foto de 2026, los municipios con sucursal nueva tienen{" "}
+              {num(acceso.foto.benef, 1)} beneficiarios más por cada 100 habitantes que los que no
+              abrieron, pero eso también puede venir de dónde decidió abrir el banco.
+            </Hallazgo>
+          </Hallazgos>
+        </>
       )}
 
-      <ul className="respuesta" style={{ marginTop: 0 }}>
-        <li>
-          Por cada 10 mil adultos, el banco abrió <strong>+{num(capt.att)} cuentas</strong> y{" "}
-          <strong>+{num(tarj.att)} tarjetas</strong> de débito, pero solo{" "}
-          <strong>+{num(cred.att, 1)} créditos</strong>: menos de uno por cada 100 cuentas nuevas
-          {plazo ? <>, y {num(plazo.att, 1)} depósitos a plazo</> : null}
-          {transacciones ? <>; sus cajeros registran {num(transacciones.att)} transacciones más por trimestre</> : null}.
-          <span>
-            Exploratorio: Callaway y Sant'Anna con {num(capt.tratadas)} municipios que abren en
-            2023–2025 contra {num(capt.controles)} controles, sin tendencia previa (p = {p(capt.wald_p)},{" "}
-            {p(cred.wald_p)} y {p(tarj.wald_p)}).
-          </span>
-        </li>
-        <li>
-          En todo el país hay {num(porCien, 1)} créditos del banco por cada 100 cuentas; en la banca
-          múltiple de los mismos municipios, {num(porCienBm, 0)}.
-          <span>
-            Contratos de la banca de desarrollo en la CNBV, {ultimo.periodo.replace("Q", "T")}, sin los
-            municipios con Banjército.
-          </span>
-        </li>
-        <li>
-          Sus {num(portafolio.cajeros)} cajeros son{" "}
-          {portafolio.cajeros_solo_retiros === portafolio.cajeros ? "todos" : `${num(portafolio.cajeros_solo_retiros)}`} solo
-          de retiro{!portafolio.tiene_tarjeta_credito && !portafolio.tiene_tpv && ", no emite tarjetas de crédito ni tiene terminales para cobrar con tarjeta"}. Donde abre,
-          cada tarjeta se usa unas {num(datos.resumen.transacciones_por_tarjeta, 1)} veces por trimestre en
-          ellos: una vez cada dos meses, al ritmo del pago de los programas.
-          <span>Portafolio de la CNBV, hasta {ultimoMes.mes.slice(0, 4)}-{ultimoMes.mes.slice(4)}.</span>
-        </li>
-      </ul>
+      <h3 className="subtitulo" style={{ marginTop: "3.5rem" }}>
+        Las cuentas casi no traen crédito
+      </h3>
+      <Hallazgos columnas={3}>
+        <Hallazgo
+          nivel="h4"
+          titulo="Donde abre"
+          cifra={`+${num(capt.att)}`}
+          unidad="cuentas por cada 10 mil adultos"
+          nota={`Exploratorio: Callaway y Sant'Anna con ${num(capt.tratadas)} municipios que abren en 2023–2025 contra ${num(capt.controles)} controles, sin tendencia previa (p = ${p(capt.wald_p)}, ${p(tarj.wald_p)} y ${p(cred.wald_p)}).`}
+        >
+          Llegan también +{num(tarj.att)} tarjetas de débito, pero solo +{num(cred.att, 1)} créditos
+          {plazo ? <> y +{num(plazo.att, 1)} depósitos a plazo</> : null}.
+          {transacciones ? <> Sus cajeros registran {num(transacciones.att)} transacciones más por trimestre.</> : null}
+        </Hallazgo>
+        <Hallazgo
+          nivel="h4"
+          titulo="En todo el país"
+          cifra={num(porCien, 1)}
+          unidad="créditos del banco por cada 100 cuentas"
+          nota={`Contratos de la banca de desarrollo en la CNBV, ${ultimo.periodo.replace("Q", "T")}, sin los municipios con Banjército.`}
+        >
+          En la banca múltiple de los mismos municipios son {num(porCienBm, 0)}.
+        </Hallazgo>
+        <Hallazgo
+          nivel="h4"
+          titulo="Sus tarjetas"
+          cifra={num(datos.resumen.transacciones_por_tarjeta, 1)}
+          unidad="usos por trimestre en los cajeros del banco, donde abre"
+          nota={`Portafolio de la CNBV, hasta ${ultimoMes.mes.slice(0, 4)}-${ultimoMes.mes.slice(4)}.`}
+        >
+          Una vez cada dos meses, al ritmo del pago de los programas. {cajeros}
+          {sinPagos}.
+        </Hallazgo>
+      </Hallazgos>
 
-      <div className="rejilla" style={{ marginTop: "2.5rem" }}>
+      <div className="rejilla" style={{ marginTop: "3.5rem" }}>
+        {acceso && (
+          <figure>
+            <h3>Adultos mayores cerca de una sucursal</h3>
+            <p className="nota">Adultos de 65 años o más que viven a 10 km o menos de una sucursal del banco.</p>
+            <Grafica opciones={opcionesAcceso} descripcion="Adultos de 65 y más a 10 km o menos de una sucursal del banco" />
+            <figcaption>
+              Descriptivo. Cuando un municipio tiene varias sucursales, se supone que abrieron de la
+              localidad más poblada a la menos poblada, conforme sube el conteo de la CNBV.
+            </figcaption>
+          </figure>
+        )}
+        <figure>
+          <h3>Créditos por cada 100 cuentas</h3>
+          <p className="nota">Contratos de crédito por cada 100 contratos de captación: el banco contra la banca múltiple.</p>
+          <Grafica opciones={opcionesProporcion} descripcion="Créditos por cada 100 cuentas, banco contra banca múltiple" />
+        </figure>
         <figure>
           <h3>Lo que pasa al abrir</h3>
           <div className="controles" style={{ marginBottom: "0.6rem" }}>
@@ -227,48 +267,44 @@ export function Uso({ datos }: { datos: Datos }) {
           </div>
           <Grafica opciones={opcionesEvento} descripcion={`Estudio de evento de ${SERIES[serie]} del banco`} />
           <figcaption>
-            Banca de desarrollo sin los municipios con Banjército, 2022T4–2025T4; bandas simultáneas al
-            95%. Efecto: {num(elegida.att, serie === "cred_total_bd_pc" ? 1 : 0)} (ee{" "}
+            Banca de desarrollo sin los municipios con Banjército, 2022T4–2025T4, con bandas simultáneas
+            al 95%. Efecto de {num(elegida.att, serie === "cred_total_bd_pc" ? 1 : 0)} (ee{" "}
             {num(elegida.ee, serie === "cred_total_bd_pc" ? 1 : 0)}).
           </figcaption>
         </figure>
         <figure>
-          <h3>Créditos por cada 100 cuentas</h3>
-          <p className="nota">Contratos de crédito por cada 100 de captación. El banco casi no presta; la banca múltiple tiene más de 60 créditos por cada 100 cuentas.</p>
-          <Grafica opciones={opcionesProporcion} descripcion="Créditos por cada 100 cuentas, banco contra banca múltiple" />
-        </figure>
-        <figure>
-          <h3>Uso de las tarjetas</h3>
+          <h3>Uso de las tarjetas en todo el país</h3>
           <p className="nota">
-            Todo el país: transacciones en los cajeros del banco entre todas las tarjetas emitidas,
-            cada mes, incluidas las que se cobran en ventanilla o en otros cajeros; por eso es menor
-            que donde abre. En promedio, {num(promedioMes, 2)} al mes en el último año.
+            Transacciones al mes en los cajeros del banco entre todas sus tarjetas. Cuenta también las
+            que se cobran en ventanilla o en otros cajeros, y por eso sale más bajo que donde abre: en
+            el último año, {num(promedioMes, 2)} al mes en promedio.
           </p>
           <Grafica opciones={opcionesMensual} descripcion="Transacciones por tarjeta al mes" />
         </figure>
+      </div>
+
+      <div className="rejilla" style={{ marginTop: "3rem", alignItems: "start" }}>
         <div>
           <h3>¿Y la banca privada?</h3>
           <p className="prosa" style={{ marginTop: "0.4rem" }}>
-            Tampoco se mueve el crédito privado: las tarjetas de crédito de la banca múltiple cambian{" "}
-            {num(tarjetas_credito_bm.pct, 1)}% (intervalo de {num(tarjetas_credito_bm.lo, 1)}% a{" "}
-            {num(tarjetas_credito_bm.hi, 1)}%). La cuenta del banco no abre la puerta a otros
-            servicios financieros.
+            Las tarjetas de crédito de la banca múltiple tampoco cambian: {pct(tarjetas_credito_bm.pct)},
+            con un intervalo de {pct(tarjetas_credito_bm.lo)} a {pct(tarjetas_credito_bm.hi)}.
+            Tener cuenta en el banco no se tradujo en más crédito privado.
           </p>
-          <div className="recomendacion" style={{ marginTop: "1.2rem" }}>
-            <h3>Lectura</h3>
-            <p>
-              El banco cumple como pagador de programas: llega, abre cuentas y entrega tarjetas. No
-              se usa como banco: casi no presta, no procesa pagos y sus tarjetas sirven para retirar
-              el apoyo.
-            </p>
-          </div>
+        </div>
+        <div className="recomendacion">
+          <h3>Lectura</h3>
+          <p>
+            El banco cumple como pagador de programas. Como banco casi no se usa, porque presta muy
+            poco y sus tarjetas sirven para retirar el apoyo.
+          </p>
         </div>
       </div>
       <p className="nota" style={{ marginTop: "1.5rem" }}>
         En 2025T2 la CNBV reclasificó las cuentas del banco del nivel 4 al nivel 2 (cuentas de bajo
         monto); en {ultimo.periodo.replace("Q", "T")}, el {num((100 * ultimo.n2) / ultimo.capt, 0)}% son de
-        nivel 2. Saldos, cuentas activas y crédito por sucursal no son públicos: medirlos requiere
-        pedirlos al banco.
+        nivel 2. Los saldos, las cuentas activas y el crédito por sucursal no son públicos; habría que
+        pedírselos al banco.
       </p>
     </section>
   );

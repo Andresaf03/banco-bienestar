@@ -110,9 +110,9 @@ export function Laboratorio({ datos }: { datos: Datos }) {
         <h2 id="titulo-laboratorio">Laboratorio</h2>
         <p>
           Elige qué municipios entran y la app vuelve a estimar el efecto en tu navegador, con el
-          mismo estimador de Callaway y Sant'Anna y las mismas reglas de muestra. Esta versión no
-          ajusta por covariables; con toda la muestra da lo mismo que el paquete did de R, y las
-          pruebas automáticas del repositorio lo comprueban.
+          estimador de Callaway y Sant'Anna y las mismas reglas de muestra del análisis. Aquí no se
+          ajusta por covariables. Con la muestra completa da lo mismo que el paquete did de R, y el
+          repositorio tiene pruebas automáticas que lo verifican.
         </p>
       </header>
 
@@ -209,17 +209,18 @@ export function Laboratorio({ datos }: { datos: Datos }) {
               )}
               {r.preprueba && r.preprueba.p < 0.05 && (
                 <p className="aviso" style={{ marginBottom: "1rem" }}>
-                  En esta muestra los trimestres previos no son planos (p {p(r.preprueba.p)}): las
-                  tratadas ya se movían distinto antes de abrir y el efecto no se puede leer como causal.
+                  En esta muestra los trimestres previos no son planos (p {p(r.preprueba.p)}). Las
+                  tratadas ya se movían distinto antes de abrir, así que el efecto no se puede leer
+                  como causal.
                 </p>
               )}
               <figure>
                 <Grafica opciones={opcionesEvento} descripcion="Estudio de evento del laboratorio" />
                 <figcaption>
-                  Sin covariables, IC al 95% punto por punto.{" "}
+                  Sin covariables, con IC al 95% punto por punto.{" "}
                   {completa
-                    ? `La estimación oficial, doblemente robusta y con covariables, da ${pct(oficial.pct)}.`
-                    : "Compara con la muestra completa usando Restablecer."}
+                    ? `La estimación principal, doblemente robusta y con covariables, da ${pct(oficial.pct)}.`
+                    : "Con Restablecer vuelves a la muestra completa."}
                   {muestra.cohortesChicas.length > 0 &&
                     ` Salen ${muestra.cohortesChicas.length} cohortes con menos de ${datos.resumen.min_cohorte} municipios (${muestra.cohortesChicas
                       .map((c) => trimestre(c.g))

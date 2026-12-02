@@ -113,10 +113,9 @@ export function Efecto({ datos }: { datos: Datos }) {
       <header>
         <h2 id="titulo-efecto">El efecto, trimestre por trimestre</h2>
         <p>
-          Cada punto compara a los municipios que ya abrieron con los que todavía no abren. Antes de la
-          apertura los puntos deben rondar el cero; después, su distancia al cero es el efecto. La
-          franja azul es el umbral: si el intervalo cabe dentro, el efecto es demasiado chico para
-          importar.
+          Cada punto compara los municipios que ya abrieron con los que todavía no. Antes de la
+          apertura los puntos deberían quedar cerca de cero, y después su distancia al cero es el
+          efecto. Si el intervalo cabe en la franja azul, el efecto es demasiado chico para importar.
         </p>
       </header>
 
@@ -181,8 +180,8 @@ export function Efecto({ datos }: { datos: Datos }) {
       </div>
       {efecto.apilado && efecto.apilado.wald_p < 0.05 && (
         <p className="aviso" style={{ marginBottom: "1rem" }}>
-          En el DiD apilado este resultado reprueba la pre-prueba (p {p(efecto.apilado.wald_p)}): los
-          previos ya venían subiendo. Se reporta como descriptivo, no como efecto.
+          En el DiD apilado este resultado reprueba la pre-prueba (p {p(efecto.apilado.wald_p)}) porque
+          los previos ya venían subiendo. Por eso se reporta como descriptivo.
         </p>
       )}
 
@@ -214,10 +213,10 @@ export function Efecto({ datos }: { datos: Datos }) {
       <h3 className="subtitulo">Fuera del sistema financiero</h3>
       <p className="nota" style={{ marginBottom: "1rem" }}>
         Las mismas aperturas contra empleo, negocios, luz nocturna, delitos y votos. Los puntos huecos
-        reprueban la pre-prueba y solo son descriptivos. El aumento de establecimientos del DENUE se
-        concentra en la localidad con sucursal, pero no se puede atribuir al gasto de los programas: no
-        se concentra en el comercio, no crece con el tiempo de exposición y no aparece en los Censos
-        Económicos.
+        reprueban la pre-prueba y quedan como descriptivos. Los establecimientos del DENUE aumentan
+        cerca de la sucursal, pero el aumento no se concentra en el comercio, no crece con el tiempo
+        abierto y no aparece en los Censos Económicos. Con eso no se distingue si vino del gasto de los
+        programas o de cómo se levantó el directorio.
       </p>
       <figure>
         <Grafica opciones={opcionesExtensiones} descripcion="Efectos en otras fuentes de datos" />

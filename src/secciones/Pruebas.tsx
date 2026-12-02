@@ -1,7 +1,8 @@
 import * as Plot from "@observablehq/plot";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Segmentado } from "../componentes/Controles";
 import { AZUL, GRIS, Grafica, LINEA } from "../componentes/Grafica";
+import { SOLO_CALENDARIO } from "../lib/datos";
 import { intervalo, num, p, pct } from "../lib/formato";
 import { filasDecisiones, intervalos } from "../lib/graficas";
 import type { Datos, Decision } from "../lib/tipos";
@@ -30,7 +31,7 @@ const ESTIMADORES: Record<string, string> = {
 
 const CONTROLES: Record<string, string> = {
   "base (aún no tratados, covariables base)": "Principal: aún no tratados, con covariables",
-  "H1c solo municipios que alguna vez abren": "Solo municipios que alguna vez abren",
+  [SOLO_CALENDARIO]: "Solo municipios que alguna vez abren",
   "H1d nunca tratados emparejados (PS 1:1, región)": "Nunca tratados emparejados",
   "H1e apilado, controles sin vecino con apertura nueva": "Controles sin vecino que abre",
   "H2 ninguna": "Sin covariables",
@@ -41,8 +42,8 @@ const CONTROLES: Record<string, string> = {
   "H2 + región": "Más región",
 };
 
-/** Rango del efecto entre decisiones y cuáles dejan el intervalo fuera de la franja de equivalencia. */
-function lecturaDecisiones(decisiones: Decision[], umbral: number): string {
+/** Rango del efecto entre variantes y cuáles dejan el intervalo fuera de la franja de equivalencia. */
+function lecturaDecisiones(decisiones: Pick<Decision, "v" | "pct" | "lo" | "hi">[], umbral: number): string {
   const valores = decisiones.map((d) => d.pct);
   const rango = `El efecto va de ${pct(Math.min(...valores))} a ${pct(Math.max(...valores))}.`;
   const fuera = decisiones.filter((d) => d.lo < -umbral || d.hi > umbral);
@@ -89,22 +90,29 @@ export function Pruebas({ datos }: { datos: Datos }) {
     [robustez, sector, umbral],
   );
 
+  // Grupos de control del sector elegido, con su nombre para el lector en `v`.
+  const controles = useMemo(
+    () =>
+      robustez.controles
+        .filter((x) => x.r === sector && CONTROLES[x.v])
+        .map((x) => ({ ...x, principal: x.v.startsWith("base"), v: CONTROLES[x.v] })),
+    [robustez, sector],
+  );
+
   const opcionesControles = useCallback(
     (ancho: number) =>
       intervalos(
-        robustez.controles
-          .filter((x) => x.r === sector && CONTROLES[x.v])
-          .map((x) => ({
-            etiqueta: CONTROLES[x.v],
-            pct: x.pct,
-            lo: x.lo,
-            hi: x.hi,
-            principal: x.v.startsWith("base"),
-            nota: `${num(x.tratadas)} tratados y ${num(x.controles)} controles`,
-          })),
+        controles.map((x) => ({
+          etiqueta: x.v,
+          pct: x.pct,
+          lo: x.lo,
+          hi: x.hi,
+          principal: x.principal,
+          nota: `${num(x.tratadas)} tratados y ${num(x.controles)} controles`,
+        })),
         { ancho, umbral, dominio: [-12, 18], margenIzq: 290 },
       ),
-    [robustez, sector, umbral],
+    [controles, umbral],
   );
 
   const opcionesDecisiones = useCallback(
@@ -187,9 +195,10 @@ export function Pruebas({ datos }: { datos: Datos }) {
       <header>
         <h2 id="titulo-pruebas">¿Aguanta?</h2>
         <p>
-          Un nulo solo convence si no depende de una elección arbitraria. Aquí está el mismo resultado
-          con otros estimadores, otros grupos de control, fechas inventadas, quitando un estado a la
-          vez y cambiando cada decisión del análisis. La franja es el umbral de ±{num(umbral)}%.
+          Un resultado nulo vale poco si cambia en cuanto se toma otra decisión razonable. Aquí está el
+          mismo resultado con otros estimadores, otros grupos de control, fechas inventadas, sin un
+          estado a la vez y cambiando cada decisión del análisis. La franja marca el umbral de ±
+          {num(umbral)}%.
         </p>
       </header>
 
@@ -213,22 +222,23 @@ export function Pruebas({ datos }: { datos: Datos }) {
         </figure>
         <figure>
           <h3>Otros grupos de control y covariables</h3>
-          <p className="nota">Cambiar con quién se compara, o con qué se ajusta, no mueve el resultado.</p>
+          <p className="nota">{lecturaDecisiones(controles, umbral)}</p>
           <Grafica opciones={opcionesControles} descripcion="Efecto con distintos controles y covariables" />
         </figure>
         <figure>
           <h3>Fechas al azar</h3>
           <p className="nota">
-            Se reasignan las fechas de apertura al azar dentro de cada estado {num(robustez.permutacion.n)}{" "}
-            veces. El efecto observado es común entre esos placebos: p = {p(robustez.permutacion.p)}.
+            Las fechas de apertura se reparten al azar dentro de cada estado,{" "}
+            {num(robustez.permutacion.n)} veces. El efecto observado no destaca entre esos placebos
+            (p = {p(robustez.permutacion.p)}).
           </p>
           <Grafica opciones={opcionesPermutacion} descripcion="Distribución del efecto con fechas al azar" />
         </figure>
         <figure>
           <h3>Sin un estado a la vez</h3>
           <p className="nota">
-            Quitar cualquier estado deja el efecto en sucursales privadas dentro del umbral. Pasa el
-            cursor para ver cuál.
+            Quite el estado que se quite, el efecto en sucursales privadas se queda dentro del umbral.
+            Pasa el cursor sobre un punto para ver qué estado falta.
           </p>
           <Grafica opciones={opcionesEstados} descripcion="Efecto quitando un estado a la vez" />
         </figure>
@@ -236,30 +246,30 @@ export function Pruebas({ datos }: { datos: Datos }) {
 
       <h3 className="subtitulo">Una decisión a la vez</h3>
       <p className="nota" style={{ marginBottom: "1rem" }}>
-        Todo análisis toma decisiones que pudieron tomarse de otra forma (Simmons, Nelson y Simonsohn,
-        2011): con qué se ajusta, contra quién se compara, qué fechas se aceptan y qué municipios se
-        excluyen. Aquí cada una, cambiada sola. {lecturaDecisiones(robustez.decisiones[sector], umbral)} Huecos:
-        reprueban la pre-prueba.
+        Cualquier análisis toma decisiones que pudieron ser otras (Simmons, Nelson y Simonsohn, 2011):
+        con qué se ajusta, contra quién se compara, qué fechas se aceptan y qué municipios se dejan
+        fuera. Aquí se cambia cada una por separado. {lecturaDecisiones(robustez.decisiones[sector], umbral)}{" "}
+        Huecos: reprueban la pre-prueba.
       </p>
       <Grafica opciones={opcionesDecisiones} descripcion="Efecto cambiando una decisión del análisis a la vez" />
 
       <h3 className="subtitulo">¿Para quién?</h3>
       <p className="nota" style={{ marginBottom: "1rem" }}>
-        El efecto por tipo de municipio. Ningún grupo se separa del resto: tampoco en los municipios
-        que no tenían banca múltiple, donde más se esperaba que el banco atrajera o desplazara.
+        El efecto por tipo de municipio. Ningún grupo se separa del resto, ni siquiera los municipios
+        sin banca múltiple, que es donde más se esperaba ver atracción o desplazamiento.
       </p>
       <Grafica opciones={opcionesHeterogeneidad} descripcion="Efecto por tipo de municipio" />
 
       <h3 className="subtitulo">Dos pruebas más</h3>
       <div className="prosa">
         <p>
-          <b>Placebo de fecha.</b> Si se finge que cada municipio abrió dos años antes, el “efecto” es{" "}
-          {pct(placebo.pct)} {intervalo(placebo.lo, placebo.hi)}: nada, como debe ser.
+          Si fingimos que cada municipio abrió dos años antes, el «efecto» placebo es{" "}
+          {pct(placebo.pct)} {intervalo(placebo.lo, placebo.hi)}. Nada, que es lo que debe salir.
         </p>
         <p>
-          <b>Derrames.</b> Los municipios vecinos de uno que abre cambian {pct(vecinos.pct)}{" "}
-          {intervalo(vecinos.lo, vecinos.hi)}. Sin señal, aunque la prueba tiene pocos controles (
-          {num(vecinos.controles)}).
+          Los municipios vecinos de uno que abre cambian {pct(vecinos.pct)}{" "}
+          {intervalo(vecinos.lo, vecinos.hi)}. No hay señal de derrames, aunque la prueba tiene pocos
+          controles ({num(vecinos.controles)}).
         </p>
       </div>
     </section>
